@@ -2299,6 +2299,70 @@ function addFora(i, j) {
   toast(`${x.nome.split(' (')[0]} lançado · ≈ ${fmt(item.kcal)} kcal`);
 }
 
+// ---------- Prato self-service: escolha o que pegou e o tamanho (pouco / médio / muito), sem balança ----------
+// g = gramas de uma porção média; valores por 100 g. Pouco = ×0,6 · Médio = ×1 · Muito = ×1,5.
+const SELF_FATOR = [0.6, 1, 1.5], SELF_TAM = ['pouco', 'médio', 'muito'];
+const SELF = [
+  { sec: 'Proteínas' },
+  { nome: 'Frango cozido / desfiado', g: 100, kcal: 163, prot: 31.5, carb: 0, gord: 3.2, fibra: 0 },
+  { nome: 'Frango grelhado', g: 120, kcal: 159, prot: 32, carb: 0, gord: 2.5, fibra: 0 },
+  { nome: 'Frango frito', g: 120, kcal: 290, prot: 26, carb: 8, gord: 17, fibra: 0 },
+  { nome: 'Peixe grelhado / cozido', g: 120, kcal: 128, prot: 26, carb: 0, gord: 2.7, fibra: 0 },
+  { nome: 'Peixe frito', g: 120, kcal: 250, prot: 20, carb: 10, gord: 14, fibra: 0 },
+  { nome: 'Carne de porco assada', g: 100, kcal: 210, prot: 35.7, carb: 0, gord: 6.4, fibra: 0 },
+  { nome: 'Carne de porco frita', g: 120, kcal: 280, prot: 26.9, carb: 0, gord: 18.2, fibra: 0 },
+  { nome: 'Carne bovina (bife / assada)', g: 120, kcal: 240, prot: 32, carb: 0, gord: 12, fibra: 0 },
+  { nome: 'Linguiça / salsicha', g: 80, kcal: 300, prot: 14, carb: 2, gord: 26, fibra: 0 },
+  { sec: 'Acompanhamentos' },
+  { nome: 'Macarrão', g: 120, kcal: 157, prot: 5.8, carb: 30.9, gord: 0.9, fibra: 1.8 },
+  { nome: 'Arroz', g: 120, kcal: 128, prot: 2.5, carb: 28.1, gord: 0.2, fibra: 1.6 },
+  { nome: 'Feijão', g: 100, kcal: 76, prot: 4.8, carb: 13.6, gord: 0.5, fibra: 8.5 },
+  { nome: 'Batata frita / mandioca frita', g: 80, kcal: 300, prot: 3.5, carb: 37, gord: 15, fibra: 3 },
+  { nome: 'Purê / batata cozida', g: 100, kcal: 90, prot: 1.8, carb: 14, gord: 3, fibra: 1.3 },
+  { nome: 'Farofa', g: 30, kcal: 410, prot: 2, carb: 68, gord: 14, fibra: 4 },
+  { sec: 'Saladas e legumes' },
+  { nome: 'Salada crua (folhas, tomate…)', g: 80, kcal: 15, prot: 1, carb: 3, gord: 0.2, fibra: 1.5 },
+  { nome: 'Legumes cozidos / refogados', g: 80, kcal: 45, prot: 1.5, carb: 6, gord: 2, fibra: 2.5 },
+];
+function sheetSelf() {
+  const f = form;
+  f.data = $('#fData')?.value || f.data;
+  form = { tipo: 'self', refeicao: f.refeicao, data: f.data, sel: {} };
+  const dd = `${form.data.slice(8)}/${form.data.slice(5, 7)}`;
+  abrirSheet(`
+    <div class="sheet-h"><h2>Prato self-service</h2><button class="iconbtn" data-action="fechar">${ICON.x}</button></div>
+    <div class="hint" style="margin:-4px 0 10px">Marque o que colocou no prato e o tamanho da porção, sem pesar. Será lançado em <b>${esc(form.refeicao)}</b> (${dd}), item a item, com ≈. Toque de novo no tamanho para desmarcar.</div>
+    ${SELF.map((x, i) => x.sec ? `<div class="lbl-t" style="margin:12px 0 2px">${x.sec}</div>` : `<div class="prato fora" id="sf_${i}">
+      <div class="pn"><b>${esc(x.nome)}</b><small class="num">médio ≈ ${x.g} g · ${fmt(x.kcal * x.g / 100)} kcal</small></div>
+      <div class="pu-seg fora-seg">${SELF_TAM.map((t, j) => `<button data-action="self-sel" data-i="${i}" data-j="${j}">${t}</button>`).join('')}</div>
+    </div>`).join('')}
+    <div class="pratos-tot" id="sfTot" style="margin-top:12px"></div>
+    <div class="btn-row"><button class="btn ghost" data-action="fechar" style="flex:.6">Cancelar</button><button class="btn" data-action="self-add" id="sfAdd" disabled>Lançar prato</button></div>`);
+}
+function itemSelf(i, j) {
+  const x = SELF[i], g = Math.round(x.g * SELF_FATOR[j]), k = g / 100;
+  return { nome: `${x.nome} (${SELF_TAM[j]}) ≈`, gramas: g, kcal: Math.round(x.kcal * k), prot: r1(x.prot * k), carb: r1(x.carb * k), gord: r1(x.gord * k), fibra: r1(x.fibra * k) };
+}
+function atualizarSelf() {
+  const f = form, itens = Object.entries(f.sel).map(([i, j]) => itemSelf(Number(i), j));
+  const tot = { kcal: 0, prot: 0, carb: 0, gord: 0, fibra: 0 };
+  for (const it of itens) for (const k in tot) tot[k] += it[k];
+  const t = $('#sfTot'), b = $('#sfAdd');
+  if (t) t.innerHTML = itens.length ? `<div class="pk num"><span><b>${fmt(tot.kcal)}</b> kcal</span><span><b>${fmt(tot.prot)}</b> g prot</span><span><b>${fmt(tot.carb)}</b> g carb</span><span><b>${fmt(tot.gord)}</b> g gord</span></div><span class="num">${itens.length} ${itens.length === 1 ? 'item' : 'itens'} · estimativa pelo tamanho das porções</span>` : '';
+  if (b) { b.disabled = !itens.length; b.textContent = itens.length ? `Lançar prato · ${fmt(tot.kcal)} kcal` : 'Lançar prato'; }
+}
+function lancarSelf() {
+  const f = form, itens = Object.entries(f.sel).map(([i, j]) => itemSelf(Number(i), j));
+  if (!itens.length) return;
+  fecharSheet();
+  let kcal = 0;
+  for (const it of itens) {
+    adicionar('refeicoes', { data: f.data, hora: f.data === hoje() ? agoraHora() : '', refeicao: f.refeicao, alimento: it.nome, gramas: it.gramas, kcal: it.kcal, prot: it.prot, carb: it.carb, gord: it.gord, fibra: it.fibra });
+    kcal += it.kcal;
+  }
+  toast(`Self-service lançado · ≈ ${fmt(kcal)} kcal`);
+}
+
 // ---------- Esporádicos: pratos de vez em quando, com valores estimados (sincronizados pela aba Config) ----------
 // Os valores abaixo são estimativas somando os componentes de uma porção média; dá para corrigir em ✎.
 const ESP_PADRAO = [
@@ -2556,6 +2620,7 @@ function htmlPratos() {
       <button class="btn ghost p-rep" data-action="desc-abrir">✍️ Descrever o que comi</button>
       <button class="btn ghost p-rep" data-action="fora-abrir">🍽️ Comi fora (estimado)</button>
       <button class="btn ghost p-rep" data-action="esp-abrir">🌭 Esporádicos</button>
+      <button class="btn ghost p-rep" data-action="self-abrir">🍛 Prato self-service</button>
       ${lerCombos().map((c, i) => `<span class="combo"><button data-action="p-combo" data-i="${i}">★ ${esc(c.nome)}</button><button class="cx" data-action="p-combo-del" data-i="${i}" aria-label="Excluir combo">×</button></span>`).join('')}
     </div>
     <div class="seg seg-scroll grupos">${GRUPOS_PRATO.map(([k, r]) => `<button class="${grupo === k ? 'on' : ''}" data-action="p-grupo" data-v="${k}">${r}</button>`).join('')}</div>
@@ -2999,6 +3064,14 @@ document.addEventListener('click', (e) => {
     case 'd-add': lancarDescricao(); break;
     case 'fora-abrir': sheetFora(); break;
     case 'fora-add': addFora(Number(b.dataset.i), Number(b.dataset.j)); break;
+    case 'self-abrir': sheetSelf(); break;
+    case 'self-sel': {
+      const i = Number(b.dataset.i), j = Number(b.dataset.j);
+      if (form.sel[i] === j) delete form.sel[i]; else form.sel[i] = j;
+      document.querySelectorAll(`#sf_${i} .fora-seg button`).forEach((el, k) => el.classList.toggle('on', form.sel[i] === k));
+      atualizarSelf(); break;
+    }
+    case 'self-add': lancarSelf(); break;
     case 'esp-abrir': sheetEsp(); break;
     case 'esp-add': addEsp(Number(b.dataset.i), Number(b.dataset.j)); break;
     case 'esp-edit': sheetEspEditar(Number(b.dataset.i)); break;
