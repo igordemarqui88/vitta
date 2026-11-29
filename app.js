@@ -62,6 +62,7 @@ const PRATOS = [
   { nome: 'Rúcula',          food: 'Rúcula', un: 'porção', g: 30, padrao: 'un' },
   { nome: 'Sorvete',         food: 'Sorvete de creme', un: 'bola', g: 60, padrao: 'un' },
   { nome: 'Chopp',           food: 'Chopp', un: 'copo', g: 300, medida: 'ml', padrao: 'un' },
+  { nome: 'Psyllium',        food: 'Psyllium (casca em pó)', un: 'dose', g: 15, padrao: 'un', passo: 5 },
   { nome: 'Cerveja Ultra',   food: 'Cerveja baixa caloria (Amstel Ultra, Michelob Ultra)', un: 'long neck', g: 355, medida: 'ml', padrao: 'un' },
   { nome: 'Whey',            food: 'Whey protein (pó)', un: 'dose', g: 30, padrao: 'g', passo: 30 },
 ];
@@ -2522,12 +2523,12 @@ function calcPrato(i) {
 }
 // Grupos e favoritos da lista de pratos. Favoritos: os que você marcou com ★ (sincronizados na aba Config);
 // sem marcação, valem os 8 que você mais lança nesta refeição.
-const GRUPOS_PRATO = [['fav', '⭐ Favoritos'], ['prot', '🥩 Proteínas'], ['carb', '🍚 Carboidratos'], ['veg', '🥗 Saladas e legumes'], ['fruta', '🍌 Frutas'], ['lac', '🥛 Laticínios'], ['beb', '🍺 Bebidas'], ['doce', '🍯 Doces'], ['todos', 'Todos']];
+const GRUPOS_PRATO = [['fav', '⭐ Favoritos'], ['prot', '🥩 Proteínas'], ['carb', '🍚 Carboidratos'], ['veg', '🥗 Saladas e legumes'], ['fruta', '🍌 Frutas'], ['lac', '🥛 Laticínios'], ['beb', '🍺 Bebidas'], ['doce', '🍯 Doces'], ['supl', '💊 Suplementos'], ['todos', 'Todos']];
 const GRUPO_DE = { 'Arroz': 'carb', 'Feijão': 'carb', 'Frango desfiado': 'prot', 'Carne moída': 'prot', 'Ovos': 'prot', 'Whey': 'prot', 'Sardinha (lata)': 'prot', 'Atum (lata)': 'prot',
   'Bisteca de porco': 'prot', 'Bife bovino': 'prot', 'Filé mignon suíno': 'prot', 'Muçarela': 'lac', 'Leite': 'lac', 'Iogurte Pense Zero': 'lac',
   'Banana': 'fruta', 'Mamão': 'fruta', 'Laranja': 'fruta', 'Melão': 'fruta', 'Melancia': 'fruta', 'Cerveja Ultra': 'beb', 'Doce de leite': 'doce',
   'Batata cozida': 'carb', 'Macarrão': 'carb', 'Salada de repolho': 'veg', 'Salada de alface': 'veg', 'Brócolis': 'veg', 'Couve-flor': 'veg', 'Tomate': 'veg', 'Rúcula': 'veg',
-  'Sorvete': 'doce', 'Chopp': 'beb' };
+  'Sorvete': 'doce', 'Chopp': 'beb', 'Psyllium': 'supl' };
 function favNomes() {
   try { const c = JSON.parse(S.config.favoritos || ''); if (Array.isArray(c) && c.length) return c; } catch { /* sem marcação */ }
   return (form?.lista || []).slice(0, 8).map((p) => p.nome);

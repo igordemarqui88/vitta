@@ -93,6 +93,7 @@ window.FOODS_BASE = [
   // Verduras e legumes
   ['Brócolis cozido', 25, 2.1, 4.4, 0.5, 3.4],
   ['Couve-flor cozida', 19, 1.2, 3.9, 0.3, 2.1],
+  ['Psyllium (casca em pó)', 200, 2.0, 80.0, 0.5, 72.0],
   ['Rúcula', 13, 1.8, 2.2, 0.1, 1.7],
   ['Salada de repolho (com tempero)', 30, 1.0, 4.0, 1.2, 2.0],
   ['Alface', 11, 1.3, 1.7, 0.2, 1.8],
