@@ -518,7 +518,7 @@ function preencherMetasIniciais() {
 }
 
 // chaves da aba Config que não são metas: combos de refeição e medições da balança (JSON em texto)
-const CFG_EXTRA = ['combos', 'corpo', 'esporadicos', 'favoritos'];
+const CFG_EXTRA = ['combos', 'corpo', 'esporadicos', 'favoritos', 'selfpratos', 'selfultimo', 'pedidos'];
 function salvarConfig(cfg) {
   cfg = { ...cfg };
   for (const k of CFG_EXTRA) if (cfg[k] === undefined && S.config[k] !== undefined) cfg[k] = S.config[k];
@@ -2309,10 +2309,21 @@ const SELF = [
   { nome: 'Frango frito', g: 120, kcal: 290, prot: 26, carb: 8, gord: 17, fibra: 0 },
   { nome: 'Peixe grelhado / cozido', g: 120, kcal: 128, prot: 26, carb: 0, gord: 2.7, fibra: 0 },
   { nome: 'Peixe frito', g: 120, kcal: 250, prot: 20, carb: 10, gord: 14, fibra: 0 },
+  { nome: 'Peixe / camarão ao molho', g: 120, kcal: 130, prot: 12, carb: 4, gord: 7, fibra: 0.3 },
   { nome: 'Carne de porco assada', g: 100, kcal: 210, prot: 35.7, carb: 0, gord: 6.4, fibra: 0 },
   { nome: 'Carne de porco frita', g: 120, kcal: 280, prot: 26.9, carb: 0, gord: 18.2, fibra: 0 },
   { nome: 'Carne bovina (bife / assada)', g: 120, kcal: 240, prot: 32, carb: 0, gord: 12, fibra: 0 },
+  { nome: 'Bife à parmegiana / empanado', g: 150, kcal: 260, prot: 20, carb: 12, gord: 15, fibra: 0.5 },
+  { nome: 'Strogonoff (frango ou carne)', g: 120, kcal: 157, prot: 17, carb: 3, gord: 8.5, fibra: 0.3 },
+  { nome: 'Feijoada', g: 150, kcal: 140, prot: 8, carb: 10, gord: 7, fibra: 3 },
   { nome: 'Linguiça / salsicha', g: 80, kcal: 300, prot: 14, carb: 2, gord: 26, fibra: 0 },
+  { nome: 'Ovo frito', g: 50, kcal: 240, prot: 15.6, carb: 1.2, gord: 18.6, fibra: 0 },
+  { nome: 'Ovo cozido / mexido', g: 50, kcal: 146, prot: 13.3, carb: 0.6, gord: 9.5, fibra: 0 },
+  { sec: 'Pratos prontos' },
+  { nome: 'Lasanha / massa ao molho', g: 200, kcal: 170, prot: 9, carb: 18, gord: 6.5, fibra: 1.2 },
+  { nome: 'Escondidinho', g: 150, kcal: 130, prot: 7, carb: 14, gord: 5, fibra: 1.2 },
+  { nome: 'Quibe / empada / salgado', g: 80, kcal: 270, prot: 10, carb: 25, gord: 14, fibra: 1.5 },
+  { nome: 'Polenta frita', g: 80, kcal: 230, prot: 3, carb: 27, gord: 12, fibra: 1.5 },
   { sec: 'Acompanhamentos' },
   { nome: 'Macarrão', g: 120, kcal: 157, prot: 5.8, carb: 30.9, gord: 0.9, fibra: 1.8 },
   { nome: 'Arroz', g: 120, kcal: 128, prot: 2.5, carb: 28.1, gord: 0.2, fibra: 1.6 },
@@ -2320,47 +2331,207 @@ const SELF = [
   { nome: 'Batata frita / mandioca frita', g: 80, kcal: 300, prot: 3.5, carb: 37, gord: 15, fibra: 3 },
   { nome: 'Purê / batata cozida', g: 100, kcal: 90, prot: 1.8, carb: 14, gord: 3, fibra: 1.3 },
   { nome: 'Farofa', g: 30, kcal: 410, prot: 2, carb: 68, gord: 14, fibra: 4 },
+  { nome: 'Legumes gratinados', g: 100, kcal: 110, prot: 4, carb: 7, gord: 7, fibra: 2 },
+  { nome: 'Salada de maionese', g: 80, kcal: 140, prot: 2, carb: 12, gord: 9, fibra: 1.5 },
+  { nome: 'Queijo / frios', g: 30, kcal: 300, prot: 20, carb: 2, gord: 23, fibra: 0 },
+  { nome: 'Pão', g: 50, kcal: 300, prot: 8, carb: 58, gord: 3, fibra: 2.3 },
   { sec: 'Saladas e legumes' },
   { nome: 'Salada crua (folhas, tomate…)', g: 80, kcal: 15, prot: 1, carb: 3, gord: 0.2, fibra: 1.5 },
   { nome: 'Legumes cozidos / refogados', g: 80, kcal: 45, prot: 1.5, carb: 6, gord: 2, fibra: 2.5 },
+  { nome: 'Vinagrete', g: 40, kcal: 40, prot: 0.8, carb: 5, gord: 2, fibra: 1 },
+  { sec: 'Sobremesa e bebida' },
+  { nome: 'Sobremesa (doce, pudim, mousse)', g: 100, kcal: 250, prot: 4, carb: 38, gord: 9, fibra: 0.5 },
+  { nome: 'Suco natural', g: 300, kcal: 45, prot: 0.6, carb: 10.5, gord: 0.1, fibra: 0.3 },
+  { nome: 'Refrigerante', g: 350, kcal: 42, prot: 0, carb: 10.6, gord: 0, fibra: 0 },
 ];
+function lerLista(chave) { try { const c = JSON.parse(S.config[chave] || '[]'); return Array.isArray(c) ? c : []; } catch { return []; } }
+function gravarConfigExtra(chave, valor) { salvarConfig({ ...S.config, [chave]: JSON.stringify(valor) }); }
+// escolha atual (índice -> tamanho) e o mesmo, por nome, para guardar (os índices mudam se a lista crescer)
+function selPorNome() { const m = {}; for (const [i, j] of Object.entries(form.sel)) m[SELF[i].nome] = j; return m; }
+function selDeNome(m) {
+  form.sel = {};
+  for (const [nome, j] of Object.entries(m || {})) { const i = SELF.findIndex((x) => x.nome === nome); if (i >= 0 && j >= 0 && j < 3) form.sel[i] = j; }
+  marcarSelf();
+}
 function sheetSelf() {
   const f = form;
   f.data = $('#fData')?.value || f.data;
   form = { tipo: 'self', refeicao: f.refeicao, data: f.data, sel: {} };
+  renderSelf();
+}
+function renderSelf(manter) {
   const dd = `${form.data.slice(8)}/${form.data.slice(5, 7)}`;
+  let ult = {}; try { ult = JSON.parse(S.config.selfultimo || '{}') || {}; } catch { ult = {}; }
+  const nUlt = Object.keys(ult).filter((n) => SELF.some((x) => x.nome === n)).length;
+  const salvos = lerLista('selfpratos');
   abrirSheet(`
     <div class="sheet-h"><h2>Prato self-service</h2><button class="iconbtn" data-action="fechar">${ICON.x}</button></div>
     <div class="hint" style="margin:-4px 0 10px">Marque o que colocou no prato e o tamanho da porção, sem pesar. Será lançado em <b>${esc(form.refeicao)}</b> (${dd}), item a item, com ≈. Toque de novo no tamanho para desmarcar.</div>
+    ${nUlt || salvos.length ? `<div class="p-atalhos" style="margin-bottom:6px">
+      ${nUlt ? `<button class="btn ghost p-rep" data-action="self-ultimo">↻ Repetir o último prato (${nUlt} ${nUlt === 1 ? 'item' : 'itens'})</button>` : ''}
+      ${salvos.map((p, i) => `<span class="combo"><button data-action="self-prato" data-i="${i}">★ ${esc(p.nome)}</button><button class="cx" data-action="self-prato-del" data-i="${i}" aria-label="Excluir prato salvo">×</button></span>`).join('')}
+    </div>` : ''}
     ${SELF.map((x, i) => x.sec ? `<div class="lbl-t" style="margin:12px 0 2px">${x.sec}</div>` : `<div class="prato fora" id="sf_${i}">
       <div class="pn"><b>${esc(x.nome)}</b><small class="num">médio ≈ ${x.g} g · ${fmt(x.kcal * x.g / 100)} kcal</small></div>
       <div class="pu-seg fora-seg">${SELF_TAM.map((t, j) => `<button data-action="self-sel" data-i="${i}" data-j="${j}">${t}</button>`).join('')}</div>
     </div>`).join('')}
+    <div class="lbl-t" style="margin:12px 0 4px">Outro item (não está na lista)</div>
+    <div class="row3">
+      <div class="field" style="grid-column:1/-1"><label>Nome</label><input class="input" id="sfON" placeholder="Ex.: Pastel de queijo"></div>
+      <div class="field"><label>Kcal</label><input class="input num" id="sfOK" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="field"><label>Prot (g)</label><input class="input num" id="sfOP" type="number" inputmode="decimal" min="0" step="any"></div>
+    </div>
     <div class="pratos-tot" id="sfTot" style="margin-top:12px"></div>
+    <button class="link p-save" data-action="self-salvar" id="sfSalvar" hidden>★ Salvar este prato para repetir depois</button>
     <div class="btn-row"><button class="btn ghost" data-action="fechar" style="flex:.6">Cancelar</button><button class="btn" data-action="self-add" id="sfAdd" disabled>Lançar prato</button></div>`);
+  selDeNome(manter);
+}
+function marcarSelf() {
+  document.querySelectorAll('#sheet .prato[id^="sf_"]').forEach((row) => {
+    const i = Number(row.id.slice(3));
+    row.querySelectorAll('.fora-seg button').forEach((el, k) => el.classList.toggle('on', form.sel[i] === k));
+  });
+  atualizarSelf();
 }
 function itemSelf(i, j) {
   const x = SELF[i], g = Math.round(x.g * SELF_FATOR[j]), k = g / 100;
   return { nome: `${x.nome} (${SELF_TAM[j]}) ≈`, gramas: g, kcal: Math.round(x.kcal * k), prot: r1(x.prot * k), carb: r1(x.carb * k), gord: r1(x.gord * k), fibra: r1(x.fibra * k) };
 }
+function itensSelf() {
+  const itens = Object.entries(form.sel).map(([i, j]) => itemSelf(Number(i), j));
+  const ok = num($('#sfOK')?.value);
+  if (ok > 0) itens.push({ nome: (($('#sfON')?.value || '').trim() || 'Outro item') + ' ≈', gramas: 0, kcal: Math.round(ok), prot: r1(num($('#sfOP')?.value)), carb: 0, gord: 0, fibra: 0 });
+  return itens;
+}
 function atualizarSelf() {
-  const f = form, itens = Object.entries(f.sel).map(([i, j]) => itemSelf(Number(i), j));
+  const itens = itensSelf();
   const tot = { kcal: 0, prot: 0, carb: 0, gord: 0, fibra: 0 };
   for (const it of itens) for (const k in tot) tot[k] += it[k];
-  const t = $('#sfTot'), b = $('#sfAdd');
+  const t = $('#sfTot'), b = $('#sfAdd'), s = $('#sfSalvar');
   if (t) t.innerHTML = itens.length ? `<div class="pk num"><span><b>${fmt(tot.kcal)}</b> kcal</span><span><b>${fmt(tot.prot)}</b> g prot</span><span><b>${fmt(tot.carb)}</b> g carb</span><span><b>${fmt(tot.gord)}</b> g gord</span></div><span class="num">${itens.length} ${itens.length === 1 ? 'item' : 'itens'} · estimativa pelo tamanho das porções</span>` : '';
   if (b) { b.disabled = !itens.length; b.textContent = itens.length ? `Lançar prato · ${fmt(tot.kcal)} kcal` : 'Lançar prato'; }
+  if (s) s.hidden = !Object.keys(form.sel).length;
 }
 function lancarSelf() {
-  const f = form, itens = Object.entries(f.sel).map(([i, j]) => itemSelf(Number(i), j));
+  const f = form, itens = itensSelf();
   if (!itens.length) return;
+  const mapa = selPorNome();
   fecharSheet();
   let kcal = 0;
   for (const it of itens) {
     adicionar('refeicoes', { data: f.data, hora: f.data === hoje() ? agoraHora() : '', refeicao: f.refeicao, alimento: it.nome, gramas: it.gramas, kcal: it.kcal, prot: it.prot, carb: it.carb, gord: it.gord, fibra: it.fibra });
     kcal += it.kcal;
   }
+  if (Object.keys(mapa).length) gravarConfigExtra('selfultimo', mapa);
   toast(`Self-service lançado · ≈ ${fmt(kcal)} kcal`);
+}
+function salvarPratoSelf() {
+  const mapa = selPorNome(); if (!Object.keys(mapa).length) return;
+  const nome = (window.prompt('Nome do prato (ex.: Self-service de sábado)') || '').trim();
+  if (!nome) return;
+  const L = lerLista('selfpratos').filter((p) => norm(p.nome) !== norm(nome));
+  L.push({ nome, itens: mapa });
+  gravarConfigExtra('selfpratos', L);
+  renderSelf(mapa); toast(`Prato "${nome}" salvo`);
+}
+
+// ---------- Cadastrar alimento: busca da tabela nutricional (Open Food Facts) ou pedido de cálculo ----------
+async function buscarOFF(termo) {
+  // 1) acha os produtos pelo nome; 2) busca a tabela nutricional de cada um (o índice de busca não traz os nutrientes)
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch('https://search.openfoodfacts.org/search?q=' + encodeURIComponent(termo) + '&page_size=15&langs=pt&fields=code,product_name,brands', { signal: ctl.signal });
+    const hits = ((await r.json()).hits || []).filter((h) => h.code);
+    const dets = await Promise.allSettled(hits.map((h) => fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(h.code) + '.json?fields=product_name,brands,nutriments', { signal: ctl.signal }).then((x) => x.json())));
+    const out = [];
+    dets.forEach((d, i) => {
+      if (d.status !== 'fulfilled') return;
+      const p = d.value.product || {}, n = p.nutriments || {};
+      const kcal = n['energy-kcal_100g'] != null ? Number(n['energy-kcal_100g']) : (n.energy_100g != null ? Number(n.energy_100g) / 4.184 : 0);
+      const marca = String(p.brands || hits[i].brands || '').split(',')[0].replace(/^[a-z]{2}:/, '').trim();
+      const nome = (String(p.product_name || hits[i].product_name || '').trim() + (marca ? ` (${marca})` : '')).trim();
+      if (nome && kcal > 0) out.push({ nome, kcal: Math.round(kcal), prot: r1(Number(n.proteins_100g) || 0), carb: r1(Number(n.carbohydrates_100g) || 0), gord: r1(Number(n.fat_100g) || 0), fibra: r1(Number(n.fiber_100g) || 0) });
+    });
+    return out;
+  } finally { clearTimeout(t); }
+}function sheetCadastro(nome) {
+  const f = form;
+  form = { tipo: 'cad', refeicao: f.refeicao, data: $('#fData')?.value || f.data, modo: 'busca', q: nome || '', res: [], msg: '', ed: null };
+  renderCadastro();
+}
+function renderCadastro() {
+  const f = form, ped = lerLista('pedidos');
+  const cab = `<div class="sheet-h"><h2>Cadastrar alimento</h2><button class="iconbtn" data-action="fechar">${ICON.x}</button></div>`;
+  if (f.modo === 'form') {
+    const x = f.ed || { nome: '', kcal: '', prot: '', carb: '', gord: '', fibra: '' };
+    const campo = (id, rot, v) => `<div class="field"><label>${rot}</label><input class="input num" id="${id}" type="number" inputmode="decimal" step="any" min="0" value="${v === '' ? '' : num(v)}"></div>`;
+    abrirSheet(`${cab}
+      <div class="hint" style="margin:-4px 0 10px">Confira os valores <b>por 100 g</b> (rótulo ou tabela). Ao salvar, o alimento entra em "Meus alimentos" e aparece na busca.</div>
+      <div class="field"><label>Nome</label><input class="input" id="cdNome" value="${esc(x.nome)}" placeholder="Ex.: Pão de fermentação natural"></div>
+      <div class="row3">${campo('cd_kcal', 'Kcal', x.kcal)}${campo('cd_prot', 'Prot (g)', x.prot)}${campo('cd_carb', 'Carb (g)', x.carb)}${campo('cd_gord', 'Gord (g)', x.gord)}${campo('cd_fibra', 'Fibra (g)', x.fibra)}</div>
+      <div class="btn-row"><button class="btn ghost" data-action="cad-voltar" style="flex:.6">Voltar</button><button class="btn" data-action="cad-salvar">Salvar alimento</button></div>`);
+    return;
+  }
+  if (f.modo === 'pedido') {
+    abrirSheet(`${cab}
+      <div class="hint" style="margin:-4px 0 10px">Para pratos caseiros ou de restaurante, descreva o que vem e as quantidades aproximadas. O pedido fica guardado na sua planilha e <b>eu calculo os valores quando você abrir o chat comigo</b>, deixando o alimento pronto na lista.</div>
+      <div class="field"><label>Nome do alimento</label><input class="input" id="pdNome" value="${esc(f.q)}" placeholder="Ex.: Tutu mineiro do shopping"></div>
+      <div class="field"><label>O que vem e quanto (aproximado)</label><textarea class="input" id="pdDesc" rows="4" placeholder="Ex.: tutu de feijão, arroz, salada, 1 bife grande de contrafilé, 5 fatias de calabresa e torresmo" style="resize:vertical;font-size:15px"></textarea></div>
+      <div class="btn-row"><button class="btn ghost" data-action="cad-voltar" style="flex:.6">Voltar</button><button class="btn" data-action="cad-pedir">Enviar pedido</button></div>`);
+    return;
+  }
+  abrirSheet(`${cab}
+    <div class="hint" style="margin:-4px 0 10px">Digite o nome (de preferência com a marca, para produtos de mercado). O app busca a tabela nutricional numa base pública; você confere e salva.</div>
+    <div class="field"><label>Nome do alimento</label><input class="input" id="cNome" value="${esc(f.q)}" placeholder="Ex.: iogurte grego Danone" autocomplete="off"></div>
+    <button class="btn" data-action="cad-buscar">🔎 Buscar tabela nutricional</button>
+    <div id="cRes" style="margin-top:10px">${renderResCad()}</div>
+    <div class="btn-row" style="margin-top:8px"><button class="btn ghost" data-action="cad-form">Digitar os valores</button><button class="btn ghost" data-action="cad-pedido">Pedir cálculo ao Claude</button></div>
+    ${ped.length ? `<div class="lbl-t" style="margin:14px 0 4px">Pedidos aguardando cálculo</div>${ped.map((p, i) => `<div class="prato desc"><div class="pn"><b>${esc(p.nome)}</b><small>${esc(p.desc || '')}</small></div><span></span><button class="del" data-action="cad-ped-del" data-i="${i}" aria-label="Cancelar pedido">${ICON.x}</button></div>`).join('')}` : ''}`);
+}
+function renderResCad() {
+  const f = form;
+  if (f.msg) return `<div class="hint" style="padding:6px 2px">${f.msg}</div>`;
+  if (!f.res.length) return '';
+  return `<div class="sugg">${f.res.map((a, i) => `<button data-action="cad-pick" data-i="${i}"><span>${esc(a.nome)}</span><small class="num">${fmt(a.kcal)} kcal · P ${fmt(a.prot, 1)} · C ${fmt(a.carb, 1)} · G ${fmt(a.gord, 1)}</small></button>`).join('')}</div>`;
+}
+async function cadBuscar() {
+  const f = form, q = ($('#cNome')?.value || '').trim();
+  if (q.length < 2) { toast('Digite o nome do alimento'); return; }
+  f.q = q; f.res = []; f.msg = 'Buscando…';
+  $('#cRes').innerHTML = renderResCad();
+  try {
+    const res = await buscarOFF(q);
+    if (form !== f) return; // a tela mudou durante a busca
+    f.res = res.slice(0, 8);
+    f.msg = f.res.length ? '' : 'Nada encontrado. Tente com a marca ou use "Pedir cálculo ao Claude" / "Digitar os valores".';
+  } catch (e) {
+    if (form !== f) return;
+    f.msg = 'Não consegui consultar a base agora (sem internet ou serviço fora do ar). Use "Digitar os valores" ou "Pedir cálculo ao Claude".';
+  }
+  const el = $('#cRes'); if (el) el.innerHTML = renderResCad();
+}
+function salvarCadastro() {
+  const f = form, nome = ($('#cdNome')?.value || '').trim(), kcal = num($('#cd_kcal')?.value);
+  if (!nome || !(kcal > 0)) { toast('Informe o nome e as calorias'); return; }
+  const v = { nome, kcal, prot: num($('#cd_prot')?.value), carb: num($('#cd_carb')?.value), gord: num($('#cd_gord')?.value), fibra: num($('#cd_fibra')?.value) };
+  if (S.alimentos.some((a) => norm(a.nome) === norm(v.nome))) { toast('Já existe um alimento com esse nome'); return; }
+  adicionar('alimentos', v);
+  toast(`"${nome}" salvo em Meus alimentos`);
+  voltarRefeicao(f, nome);
+}
+function voltarRefeicao(f, busca) {
+  sheetRefeicao();
+  form.refeicao = f.refeicao; form.data = f.data;
+  renderRefeicao();
+  if (busca) { const el = $('#pBusca'); if (el) { el.value = busca; buscarPratos(busca); } }
+}
+function enviarPedido() {
+  const nome = ($('#pdNome')?.value || '').trim(), desc = ($('#pdDesc')?.value || '').trim();
+  if (!nome) { toast('Informe o nome do alimento'); return; }
+  const L = lerLista('pedidos'); L.push({ id: uid(), nome, desc, data: hoje() });
+  gravarConfigExtra('pedidos', L);
+  form.modo = 'busca'; form.q = ''; renderCadastro();
+  toast('Pedido guardado. Eu calculo quando você abrir o chat');
 }
 
 // ---------- Esporádicos: pratos de vez em quando, com valores estimados (sincronizados pela aba Config) ----------
@@ -2621,6 +2792,7 @@ function htmlPratos() {
       <button class="btn ghost p-rep" data-action="fora-abrir">🍽️ Comi fora (estimado)</button>
       <button class="btn ghost p-rep" data-action="esp-abrir">🌭 Esporádicos</button>
       <button class="btn ghost p-rep" data-action="self-abrir">🍛 Prato self-service</button>
+      <button class="btn ghost p-rep" data-action="cad-abrir">➕ Cadastrar alimento (buscar tabela nutricional)</button>
       ${lerCombos().map((c, i) => `<span class="combo"><button data-action="p-combo" data-i="${i}">★ ${esc(c.nome)}</button><button class="cx" data-action="p-combo-del" data-i="${i}" aria-label="Excluir combo">×</button></span>`).join('')}
     </div>
     <div class="seg seg-scroll grupos">${GRUPOS_PRATO.map(([k, r]) => `<button class="${grupo === k ? 'on' : ''}" data-action="p-grupo" data-v="${k}">${r}</button>`).join('')}</div>
@@ -3072,6 +3244,22 @@ document.addEventListener('click', (e) => {
       atualizarSelf(); break;
     }
     case 'self-add': lancarSelf(); break;
+    case 'self-ultimo': { let u = {}; try { u = JSON.parse(S.config.selfultimo || '{}') || {}; } catch { u = {}; } selDeNome(u); break; }
+    case 'self-prato': { const p = lerLista('selfpratos')[Number(b.dataset.i)]; if (p) selDeNome(p.itens); break; }
+    case 'self-prato-del': {
+      const L = lerLista('selfpratos'), i = Number(b.dataset.i); if (!L[i]) break;
+      const m = selPorNome(); L.splice(i, 1); gravarConfigExtra('selfpratos', L); renderSelf(m); toast('Prato excluído'); break;
+    }
+    case 'self-salvar': salvarPratoSelf(); break;
+    case 'cad-abrir': sheetCadastro(); break;
+    case 'cad-buscar': cadBuscar(); break;
+    case 'cad-pick': form.ed = form.res[Number(b.dataset.i)]; if (form.ed) { form.modo = 'form'; renderCadastro(); } break;
+    case 'cad-form': form.q = ($('#cNome')?.value || '').trim(); form.ed = { nome: form.q, kcal: '', prot: '', carb: '', gord: '', fibra: '' }; form.modo = 'form'; renderCadastro(); break;
+    case 'cad-pedido': form.q = ($('#cNome')?.value || '').trim(); form.modo = 'pedido'; renderCadastro(); break;
+    case 'cad-voltar': form.modo = 'busca'; renderCadastro(); break;
+    case 'cad-salvar': salvarCadastro(); break;
+    case 'cad-pedir': enviarPedido(); break;
+    case 'cad-ped-del': { const L = lerLista('pedidos'), i = Number(b.dataset.i); if (!L[i]) break; L.splice(i, 1); gravarConfigExtra('pedidos', L); renderCadastro(); toast('Pedido cancelado'); break; }
     case 'esp-abrir': sheetEsp(); break;
     case 'esp-add': addEsp(Number(b.dataset.i), Number(b.dataset.j)); break;
     case 'esp-edit': sheetEspEditar(Number(b.dataset.i)); break;
@@ -3132,6 +3320,7 @@ document.addEventListener('input', (e) => {
     form.a.cg[i][id.startsWith('cg') ? 'c' : 'r'] = e.target.value;
   }
   else if (id === 'pBusca' && form?.lista) buscarPratos(e.target.value);
+  else if (id && id.startsWith('sfO') && form?.tipo === 'self') atualizarSelf();
   else if (id === 'dTexto' && form?.tipo === 'desc') form.texto = e.target.value;
   else if (id && id.startsWith('dg_') && form?.itens) { form.itens[Number(id.slice(3))].gramas = e.target.value; atualizarDescrever(); }
   else if (id === 'fBusca') { form.busca = e.target.value; renderSugestoes(); }
