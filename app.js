@@ -3089,7 +3089,7 @@ function sheetPeso() {
     <div class="field"><label>Peso (kg)</label><input class="input num" type="number" inputmode="decimal" step="0.1" id="pPeso" placeholder="${pesoAtual() ? fmt(pesoAtual(), 1) : '70,0'}" style="font-size:28px;font-weight:800;text-align:center;padding:16px"></div>
     <div class="field"><label>Data</label><input class="input" type="date" id="pData" value="${hoje()}" max="${hoje()}"></div>
     <div class="field"><label>Observação (opcional)</label><input class="input" id="pObs" placeholder="Ex.: em jejum"></div>
-    <button class="btn" data-action="p-add">Salvar peso</button>`);
+    <button class="btn" data-action="peso-add">Salvar peso</button>`);
   setTimeout(() => $('#pPeso')?.focus(), 250);
 }
 function addPeso() {
@@ -3303,7 +3303,7 @@ document.addEventListener('click', (e) => {
     case 'a-ex': { const i = +b.dataset.v, T = TREINOS[form.a.treino]; form.a.ex = form.a.ex || {}; form.a.ex[i] = !exMarcado(T, form.a.ex, i); renderCamposAtividade(); break; }
     case 'a-int': form.a.intens = b.dataset.v; document.querySelectorAll('[data-action="a-int"]').forEach((c) => c.classList.toggle('on', c === b)); atualizarCalc(); break;
     case 'a-add': addAtividade(); break;
-    case 'p-add': addPeso(); break;
+    case 'peso-add': addPeso(); break;
   }
 });
 
