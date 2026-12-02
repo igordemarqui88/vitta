@@ -1418,8 +1418,9 @@ function estadoDia(d) {
   const t = totaisDia(d);
   if (!t.n) return null;
   const M = metasDia(d);
-  let st = avaliar(M.kcal, t.kcal);
-  if (st === 'none') st = 'bad';
+  // calorias: não passar da meta é o que importa no emagrecimento; muito abaixo costuma ser dia lançado pela metade
+  const ref0 = M.kcal.alvo, p0 = ref0 ? t.kcal / ref0 : 0;
+  const st = !ref0 ? 'warn' : p0 <= 1.05 ? (p0 >= 0.7 ? 'good' : 'warn') : p0 <= 1.2 ? 'warn' : 'bad';
   let pst = null;
   if (t.comMacros && M.prot && (M.prot.min || M.prot.alvo)) {
     const r = t.prot / (M.prot.min || M.prot.alvo);
@@ -1445,7 +1446,6 @@ function telaMes() {
     let cls = '', sub = '';
     if (e) {
       cls = { good: 'g', warn: 'w', bad: 'b' }[e.pior];
-      sub = `<b>${e.pct}%</b>`;
       if (!hojeAinda) {
         c[e.pior]++; somaK += e.t.kcal; nK++;
         if (e.t.comMacros) { somaP += e.t.prot; nP++; }
@@ -1457,7 +1457,7 @@ function telaMes() {
   const mesAtual = ym === t0.slice(0, 7);
   const nReg = c.good + c.warn + c.bad;
   const linhas = [
-    `<div><span>🎯 Dias na meta<small>calorias entre 90% e 110% e proteína no mínimo</small></span><strong class="num ${nReg && c.good / nReg >= 0.6 ? 's-good' : ''}">${c.good} de ${nReg}</strong></div>`,
+    `<div><span>🎯 Dias na meta<small>sem passar das calorias e batendo a proteína</small></span><strong class="num ${nReg && c.good / nReg >= 0.6 ? 's-good' : ''}">${c.good} de ${nReg}</strong></div>`,
     `<div><span>🍽️ Média por dia<small>dias lançados${mesAtual ? ' (sem contar hoje)' : ''}</small></span><strong class="num">${nK ? fmt(somaK / nK) : '—'} kcal${nP ? `<small>${fmt(somaP / nP)} g prot</small>` : ''}</strong></div>`,
     `<div><span>🔥 Melhor sequência<small>dias seguidos na meta</small></span><strong class="num">${melhor} dia${melhor === 1 ? '' : 's'}</strong></div>`,
     `<div><span>📝 Sem lançamento<small>dias passados sem nenhuma refeição</small></span><strong class="num ${c.sem ? 's-warn' : 's-good'}">${c.sem}</strong></div>`,
@@ -1470,8 +1470,8 @@ function telaMes() {
       <button class="iconbtn" data-action="mes-nav" data-n="1" ${mesAtual ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
     </div>
     <div class="fq-grid">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x) => `<span class="fq-h">${x}</span>`).join('')}${cel.join('')}</div>
-    <div class="legend" style="margin-top:10px"><span><i style="background:var(--good)"></i>Na meta</span><span><i style="background:var(--warn)"></i>Perto</span><span><i style="background:var(--bad)"></i>Fora</span><span><i style="background:var(--surface-2)"></i>Sem lançamento</span></div>
-    <div class="hint">O número em cada dia é a porcentagem da meta de calorias. A cor leva em conta calorias e proteína, valendo a pior das duas.</div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--good)"></i>Na meta</span><span><i style="background:var(--warn)"></i>Quase</span><span><i style="background:var(--bad)"></i>Passou</span><span><i style="background:var(--surface-2)"></i>Sem lançamento</span></div>
+    <div class="hint">Verde: não passou da meta de calorias e bateu a proteína. Amarelo: um dos dois falhou por pouco (ou o dia parece lançado pela metade). Vermelho: passou bastante das calorias ou ficou bem abaixo da proteína. A cor mostra sempre a pior das duas.</div>
   </div>
   <div class="card"><div class="hero-stats resumo-sem">${linhas.join('')}</div></div>`;
 }
