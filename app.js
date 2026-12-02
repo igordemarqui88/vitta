@@ -1376,6 +1376,8 @@ function telaSemana() {
 
   ${resumoSemana({ ini, fim, t0, nDias, media, metaK, metaMedia, deficitSem, diasNaMeta, minTot, kcalAtv, kmTot, diasAtivos, varPeso, pesosSem, pesosAntes, fechaAte })}
 
+  ${cardComparaSemana(ini)}
+
   <div class="card chart">
     <div class="seg seg-scroll" style="margin-bottom:14px">${GRAF_OPCOES.map(([k, rot]) => `<button class="${ui.grafSem === k ? 'on' : ''}" data-action="graf-sem" data-v="${k}">${rot}</button>`).join('')}</div>
     ${grafico}
@@ -1473,7 +1475,9 @@ function telaMes() {
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--good)"></i>Na meta</span><span><i style="background:var(--warn)"></i>Quase</span><span><i style="background:var(--bad)"></i>Passou</span><span><i style="background:var(--surface-2)"></i>Sem lançamento</span></div>
     <div class="hint">Verde: não passou da meta de calorias e bateu a proteína. Amarelo: um dos dois falhou por pouco (ou o dia parece lançado pela metade). Vermelho: passou bastante das calorias ou ficou bem abaixo da proteína. A cor mostra sempre a pior das duas.</div>
   </div>
-  <div class="card"><div class="hero-stats resumo-sem">${linhas.join('')}</div></div>`;
+  <div class="card"><div class="hero-stats resumo-sem">${linhas.join('')}</div></div>
+  ${cardRanking(ym)}
+  ${cardRefeicoesMes(ym)}`;
 }
 
 // ---------- Balanço: déficit estimado pelo app × peso que realmente caiu ----------
@@ -1519,6 +1523,98 @@ function balancoPeso(todos) {
       <div><span>⚖️ Total no período<small>previsto ${fmt(somaPrev, 1)} kg · real ${fmt(somaReal, 1)} kg</small></span><strong class="num ${somaReal >= somaPrev ? 's-good' : 's-warn'}">${somaReal - somaPrev >= 0 ? '+' : '−'}${fmt(Math.abs(somaReal - somaPrev), 1)} kg</strong></div>
     </div>
     <div class="hint">${veredito} A balança oscila com água e sal de uma semana para outra; o total do período é mais confiável que cada semana isolada.</div>
+  </div>`;
+}
+
+// ---------- Esta semana × a anterior ----------
+function statsSemana(ini) {
+  const t0 = hoje();
+  let n = 0, nm = 0, k = 0, p = 0, f = 0, good = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDias(ini, i);
+    if (d >= t0) continue; // hoje ainda está em andamento
+    const e = estadoDia(d);
+    if (!e) continue;
+    n++; k += e.t.kcal; if (e.pior === 'good') good++;
+    if (e.t.comMacros) { nm++; p += e.t.prot; f += e.t.fibra; }
+  }
+  const fim = addDias(ini, 6);
+  const muscu = S.atividades.filter((a) => a.data >= ini && a.data <= fim && a.tipo === 'Musculação').length;
+  return { n, kcal: n ? k / n : null, prot: nm ? p / nm : null, fibra: nm ? f / nm : null, good, muscu };
+}
+function cardComparaSemana(ini) {
+  const a = statsSemana(addDias(ini, -7)), b = statsSemana(ini);
+  if (!a.n) return '';
+  // melhor: +1 subir é bom, −1 descer é bom, 0 neutro
+  const L = [['Calorias/dia', 'kcal', 0, '', 0], ['Proteína/dia', 'prot', 0, ' g', 1], ['Fibra/dia', 'fibra', 0, ' g', 1], ['Dias na meta', 'good', 0, '', 1], ['Treinos', 'muscu', 0, '', 1]];
+  const linhas = L.map(([rot, k, dec, un, melhor]) => {
+    const va = a[k], vb = b[k];
+    const txt = (v) => (v == null || (b.n === 0 && k !== 'muscu')) ? '—' : fmt(v, dec) + un;
+    let delta = '<span class="cmp-d">—</span>';
+    if (va != null && vb != null && b.n > 0) {
+      const dif = vb - va, ok = Math.abs(dif) < (k === 'kcal' ? 30 : k === 'good' || k === 'muscu' ? 0.5 : 2);
+      const seta = ok ? '＝' : dif > 0 ? '▲' : '▼';
+      const cor = ok || !melhor ? 'var(--muted)' : (dif > 0) === (melhor > 0) ? 'var(--good)' : 'var(--bad)';
+      delta = `<span class="cmp-d" style="color:${cor}">${seta} ${ok ? '' : fmt(Math.abs(dif), dec)}</span>`;
+    }
+    return `<div class="cmp-r"><span>${rot}</span><b class="num">${k === 'good' && va != null ? fmt(va) + '/' + a.n : txt(va)}</b><b class="num">${k === 'good' && vb != null && b.n ? fmt(vb) + '/' + b.n : txt(vb)}</b>${delta}</div>`;
+  }).join('');
+  const ehAtual = ini === inicioSemana(hoje());
+  return `<div class="card">
+    <div class="card-h"><h3>${ehAtual ? 'Esta semana' : 'Semana'} × anterior</h3><span class="sub">${ehAtual ? 'sem contar hoje' : 'médias dos dias lançados'}</span></div>
+    <div class="cmp-r cmp-h"><span></span><b>${dataCurta(addDias(ini, -7))}<br>${a.n} dia${a.n === 1 ? '' : 's'}</b><b>${dataCurta(ini)}<br>${b.n} dia${b.n === 1 ? '' : 's'}</b><span class="cmp-d">dif.</span></div>
+    ${linhas}
+    <div class="hint">Seta verde: melhorou; vermelha: piorou. Calorias ficam sem cor, porque o ideal é perto da meta e não só menos.</div>
+  </div>`;
+}
+
+// ---------- Mês: ranking de alimentos e distribuição por refeição ----------
+function refeicoesDoMes(ym) { return S.refeicoes.filter((r) => String(r.data).startsWith(ym) && r.refeicao !== 'Histórico' && num(r.kcal) > 0); }
+function nomeBase(r) { return baseNome(String(r.alimento || '').replace(/\s*≈\s*$/, '')) || 'Sem nome'; }
+const RANK_MODOS = [['kcal', 'Calorias'], ['prot', 'Proteína'], ['dens', 'Proteína por caloria']];
+function cardRanking(ym) {
+  const modo = ui.rankModo || 'kcal';
+  const m = {};
+  let totK = 0, totP = 0;
+  for (const r of refeicoesDoMes(ym)) {
+    const k = nomeBase(r), x = m[k] || (m[k] = { nome: k, kcal: 0, prot: 0, vezes: 0 });
+    x.kcal += num(r.kcal); x.prot += num(r.prot); x.vezes++; totK += num(r.kcal); totP += num(r.prot);
+  }
+  let lista = Object.values(m);
+  if (modo === 'dens') lista = lista.filter((x) => x.kcal >= 150 && x.prot > 0).sort((a, b) => b.prot / b.kcal - a.prot / a.kcal);
+  else lista = lista.filter((x) => x[modo] > 0).sort((a, b) => b[modo] - a[modo]);
+  lista = lista.slice(0, 8);
+  const val = (x) => modo === 'dens' ? x.prot / x.kcal * 100 : x[modo];
+  const mx = lista.length ? Math.max(...lista.map(val)) : 1;
+  const linhas = lista.map((x) => {
+    const dir = modo === 'kcal' ? `${fmt(x.kcal)} kcal<small>${fmt(x.kcal / totK * 100)}% do total</small>` : modo === 'prot' ? `${fmt(x.prot)} g<small>${fmt(x.prot / totP * 100)}% do total</small>` : `${fmt(x.prot / x.kcal * 100, 1)} g<small>por 100 kcal</small>`;
+    return `<div class="rk-l"><div class="rk-n"><b>${esc(x.nome)}</b><small>${x.vezes} lançamento${x.vezes === 1 ? '' : 's'}${modo === 'dens' ? ` · ${fmt(x.kcal)} kcal no mês` : ''}</small></div>
+      <div class="rk-b"><span><i style="width:${val(x) / mx * 100}%"></i></span></div><div class="rk-v num">${dir}</div></div>`;
+  }).join('');
+  const hint = { kcal: 'Os alimentos que mais somaram calorias no mês. Itens com “≈” e tamanhos diferentes (1 ovo, 2 ovos) entram juntos.', prot: 'Os alimentos que mais somaram proteína no mês.', dens: 'Quanto de proteína cada alimento entrega por 100 kcal; quanto maior, mais proteína “barata” em calorias. Só entram alimentos com pelo menos 150 kcal no mês.' }[modo];
+  return `<div class="card">
+    <div class="card-h"><h3>O que mais pesa</h3><span class="sub">${MESES[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}</span></div>
+    <div class="seg seg-scroll" style="margin-bottom:10px">${RANK_MODOS.map(([k, r]) => `<button class="${modo === k ? 'on' : ''}" data-action="rank-modo" data-v="${k}">${r}</button>`).join('')}</div>
+    ${linhas || '<div class="empty">Sem dados suficientes neste mês.</div>'}
+    <div class="hint">${hint}</div>
+  </div>`;
+}
+function cardRefeicoesMes(ym) {
+  const rs = refeicoesDoMes(ym);
+  if (!rs.length) return '';
+  const nomes = REFEICOES.map((r) => r.k);
+  const soma = {}, dias = new Set();
+  let tot = 0;
+  for (const r of rs) { const k = nomes.includes(r.refeicao) ? r.refeicao : 'Outras'; soma[k] = (soma[k] || 0) + num(r.kcal); tot += num(r.kcal); dias.add(r.data); }
+  const ordem = [...REFEICOES.map((r) => ({ k: r.k, ico: r.ico })), { k: 'Outras', ico: '🍴' }].filter((x) => soma[x.k]);
+  const maior = ordem.reduce((a, b) => (soma[b.k] > soma[a.k] ? b : a));
+  const mx = soma[maior.k];
+  const linhas = ordem.map((x) => `<div class="rk-l"><div class="rk-n"><b>${x.ico} ${x.k}</b><small>média de ${fmt(soma[x.k] / dias.size)} kcal por dia</small></div>
+    <div class="rk-b"><span><i style="width:${soma[x.k] / mx * 100}%"></i></span></div><div class="rk-v num">${fmt(soma[x.k] / tot * 100)}%</div></div>`).join('');
+  return `<div class="card">
+    <div class="card-h"><h3>Calorias por refeição</h3><span class="sub">${dias.size} dia${dias.size === 1 ? '' : 's'} lançado${dias.size === 1 ? '' : 's'}</span></div>
+    ${linhas}
+    <div class="hint">Maior parte das calorias do mês: ${maior.k.toLowerCase()} (${fmt(mx / tot * 100)}%). As médias dividem pelos dias lançados, então uma refeição pulada puxa a média para baixo.</div>
   </div>`;
 }
 
@@ -3230,6 +3326,7 @@ document.addEventListener('click', (e) => {
     case 'freq-mes': { const t = hoje(), [y, m] = (ui.freqMes || t.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(b.dataset.n), 1); const novo = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; ui.freqMes = novo > t.slice(0, 7) ? t.slice(0, 7) : novo; render(); break; }
     case 'semana-atual': ui.semanaRef = hoje(); render(); break;
     case 'mes-nav': { const t = hoje(), [y, m] = (ui.mesAd || t.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(b.dataset.n), 1); const novo = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; ui.mesAd = novo > t.slice(0, 7) ? t.slice(0, 7) : novo; render(); break; }
+    case 'rank-modo': ui.rankModo = b.dataset.v; render(); break;
     case 'abrir-dia': ui.dia = b.dataset.d; ui.view = 'hoje'; render(); window.scrollTo(0, 0); break;
     case 'peso-range': ui.pesoRange = b.dataset.v; render(); break;
     case 'graf-sem': ui.grafSem = b.dataset.v; render(); break;

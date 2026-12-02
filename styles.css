@@ -588,3 +588,20 @@ button.fq-d:disabled{cursor:default}
 .bal-b span i{display:block;height:100%;border-radius:6px;background:color-mix(in srgb,var(--brand) 55%,var(--surface-2))}
 .bal-b span.r i{background:var(--good)}
 .bal-b em{position:absolute;right:6px;top:0;line-height:16px;font-size:11px;font-style:normal;font-weight:700}
+
+/* comparação de semanas */
+.cmp-r{display:grid;grid-template-columns:1.25fr 1fr 1fr .8fr;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.cmp-r.cmp-h{border-top:0;color:var(--muted);font-size:11.5px;padding-top:0}
+.cmp-r b{text-align:right;font-weight:700}
+.cmp-r.cmp-h b{font-weight:600}
+.cmp-d{text-align:right;font-weight:700;font-size:12.5px;color:var(--muted)}
+/* ranking e refeições */
+.rk-l{display:grid;grid-template-columns:1.35fr 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.rk-l:first-of-type{border-top:0}
+.rk-n{display:flex;flex-direction:column;min-width:0}
+.rk-n b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-n small{color:var(--muted);font-size:11.5px}
+.rk-b span{display:block;height:10px;border-radius:5px;background:var(--surface-2)}
+.rk-b i{display:block;height:100%;border-radius:5px;background:var(--brand)}
+.rk-v{text-align:right;font-weight:700;font-size:13px;min-width:62px;display:flex;flex-direction:column}
+.rk-v small{font-weight:500;color:var(--muted);font-size:11px}
