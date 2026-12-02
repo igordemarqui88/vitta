@@ -949,6 +949,8 @@ function resumoSemana(r) {
   linhas.push(`<div><span>💪 Treinos de musculação<small>${muscu.length ? (letras ? 'Treinos ' + letras : 'registrados') : (parcial ? 'nenhum até agora' : 'nenhum na semana')}</small></span><strong class="num">${muscu.length}</strong></div>`);
   if (r.media.prot) linhas.push(`<div><span>🥩 Proteína por dia<small>meta ${rotuloMeta(MACROS[1], r.metaMedia.prot)}</small></span><strong class="num s-${avaliar(r.metaMedia.prot, r.media.prot)}">${fmt(r.media.prot)} g</strong></div>`);
 
+  if (r.media.fibra) linhas.push(`<div><span>🌾 Fibra por dia<small>meta ${rotuloMeta(MACROS[4], r.metaMedia.fibra)}</small></span><strong class="num s-${avaliar(r.metaMedia.fibra, r.media.fibra)}">${fmt(r.media.fibra)} g</strong></div>`);
+
   // 4) Peso: da segunda desta semana até a segunda seguinte
   let pesoTxt, pesoSub, pesoCls = '';
   if (r.varPeso != null) {
