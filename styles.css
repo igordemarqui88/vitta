@@ -569,3 +569,22 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, var(--m
 .prato.off { display: none; }
 .star { display: inline-block; width: 24px; margin-right: 2px; font-size: 17px; line-height: 1; color: var(--muted); vertical-align: -1px; }
 .star.on { color: #f5c04a; }
+
+/* mês: mapa de aderência */
+button.fq-d{font:inherit;color:inherit;background:none;cursor:pointer;padding:0}
+button.fq-d:disabled{cursor:default}
+.fq-d.g{background:color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good)}
+.fq-d.w{background:color-mix(in srgb,var(--warn) 22%,transparent);border-color:var(--warn)}
+.fq-d.b{background:color-mix(in srgb,var(--bad) 20%,transparent);border-color:var(--bad)}
+.fq-d.g b{color:var(--good)}.fq-d.w b{color:var(--warn)}.fq-d.b b{color:var(--bad)}
+.fq-d b{font-size:10px}
+/* balanço déficit x peso */
+.bal-l{padding:8px 0;border-top:1px solid var(--line)}
+.bal-l:first-of-type{border-top:0}
+.bal-r{display:flex;flex-direction:column;margin-bottom:5px}
+.bal-r small{color:var(--muted)}
+.bal-b{display:grid;gap:4px}
+.bal-b span{position:relative;display:block;height:16px;border-radius:6px;background:var(--surface-2)}
+.bal-b span i{display:block;height:100%;border-radius:6px;background:color-mix(in srgb,var(--brand) 55%,var(--surface-2))}
+.bal-b span.r i{background:var(--good)}
+.bal-b em{position:absolute;right:6px;top:0;line-height:16px;font-size:11px;font-style:normal;font-weight:700}

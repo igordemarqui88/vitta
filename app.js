@@ -1313,8 +1313,9 @@ function cardCargas() {
 const ICO_MOVE ='<svg viewBox="0 0 24 24"><path d="M3 12h3l3-7 4 14 3-7h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function telaSemana() {
-  const sub = `<div class="seg" style="margin-bottom:14px">${[['semana', '📊 Semana'], ['dicas', '💡 Dicas']].map(([k, r]) => `<button class="${(ui.semSub || 'semana') === k ? 'on' : ''}" data-action="sem-sub" data-v="${k}">${r}</button>`).join('')}</div>`;
+  const sub = `<div class="seg" style="margin-bottom:14px">${[['semana', '📊 Semana'], ['mes', '🗓️ Mês'], ['dicas', '💡 Dicas']].map(([k, r]) => `<button class="${(ui.semSub || 'semana') === k ? 'on' : ''}" data-action="sem-sub" data-v="${k}">${r}</button>`).join('')}</div>`;
   if (ui.semSub === 'dicas') return sub + telaDicas();
+  if (ui.semSub === 'mes') return sub + telaMes();
   const ini = inicioSemana(ui.semanaRef), fim = addDias(ini, 6);
   const dias = Array.from({ length: 7 }, (_, i) => addDias(ini, i));
   const t0 = hoje();
@@ -1408,6 +1409,116 @@ function telaSemana() {
     <div class="hint">${ui.heatModo === 'pct' ? 'Em %: calorias e carboidrato sobre a meta do dia; proteína e gordura sobre o meio da faixa; fibra sobre o mínimo. ' : ''}${metaMedia.auto
       ? `Calorias: verde entre 90% e 110% da meta do dia (gasto − ${fmt(S.config.deficit)}). Proteína ${rotuloMeta(MACROS[1], metaMedia.prot)} e gordura ${rotuloMeta(MACROS[3], metaMedia.gord)}: verde dentro da faixa. Fibra: verde a partir de ${fmt(metaMedia.fibra.min)} g. Carboidrato livre.`
       : 'Calorias, carboidrato e gordura: verde entre 90% e 110% da meta. Proteína e fibras: verde a partir da meta.'}</div>
+  </div>`;
+}
+
+// ---------- Mês: mapa de aderência (calorias + proteína de cada dia) ----------
+const ORDEM_ST = { good: 0, warn: 1, bad: 2 };
+function estadoDia(d) {
+  const t = totaisDia(d);
+  if (!t.n) return null;
+  const M = metasDia(d);
+  let st = avaliar(M.kcal, t.kcal);
+  if (st === 'none') st = 'bad';
+  let pst = null;
+  if (t.comMacros && M.prot && (M.prot.min || M.prot.alvo)) {
+    const r = t.prot / (M.prot.min || M.prot.alvo);
+    pst = r >= 1 ? 'good' : r >= 0.85 ? 'warn' : 'bad';
+  }
+  const pior = pst && ORDEM_ST[pst] > ORDEM_ST[st] ? pst : st;
+  const ref = M.kcal.alvo;
+  return { t, M, st, pst, pior, pct: ref ? Math.round(t.kcal / ref * 100) : 0 };
+}
+function telaMes() {
+  const t0 = hoje();
+  const ym = ui.mesAd || t0.slice(0, 7);
+  const [y, mo] = ym.split('-').map(Number);
+  const nDiasMes = new Date(y, mo, 0).getDate(), offset = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
+  const primeiroReg = S.refeicoes.reduce((m, r) => (!m || r.data < m ? r.data : m), '');
+  const cel = [];
+  for (let i = 0; i < offset; i++) cel.push('<span class="fq-v"></span>');
+  const c = { good: 0, warn: 0, bad: 0, sem: 0 };
+  let somaK = 0, somaP = 0, nK = 0, nP = 0, seq = 0, melhor = 0;
+  for (let d = 1; d <= nDiasMes; d++) {
+    const s = `${y}-${pad(mo)}-${pad(d)}`, fut = s > t0, hojeAinda = s === t0;
+    const e = fut ? null : estadoDia(s);
+    let cls = '', sub = '';
+    if (e) {
+      cls = { good: 'g', warn: 'w', bad: 'b' }[e.pior];
+      sub = `<b>${e.pct}%</b>`;
+      if (!hojeAinda) {
+        c[e.pior]++; somaK += e.t.kcal; nK++;
+        if (e.t.comMacros) { somaP += e.t.prot; nP++; }
+        if (e.pior === 'good') { seq++; melhor = Math.max(melhor, seq); } else seq = 0;
+      }
+    } else if (!fut && primeiroReg && s >= primeiroReg && !hojeAinda) { c.sem++; seq = 0; }
+    cel.push(`<button class="fq-d ${cls} ${hojeAinda ? 'hoje' : ''} ${fut ? 'fut' : ''}" ${fut ? 'disabled' : `data-action="abrir-dia" data-d="${s}"`} aria-label="${dataCurta(s)}"><i>${d}</i>${sub}</button>`);
+  }
+  const mesAtual = ym === t0.slice(0, 7);
+  const nReg = c.good + c.warn + c.bad;
+  const linhas = [
+    `<div><span>🎯 Dias na meta<small>calorias entre 90% e 110% e proteína no mínimo</small></span><strong class="num ${nReg && c.good / nReg >= 0.6 ? 's-good' : ''}">${c.good} de ${nReg}</strong></div>`,
+    `<div><span>🍽️ Média por dia<small>dias lançados${mesAtual ? ' (sem contar hoje)' : ''}</small></span><strong class="num">${nK ? fmt(somaK / nK) : '—'} kcal${nP ? `<small>${fmt(somaP / nP)} g prot</small>` : ''}</strong></div>`,
+    `<div><span>🔥 Melhor sequência<small>dias seguidos na meta</small></span><strong class="num">${melhor} dia${melhor === 1 ? '' : 's'}</strong></div>`,
+    `<div><span>📝 Sem lançamento<small>dias passados sem nenhuma refeição</small></span><strong class="num ${c.sem ? 's-warn' : 's-good'}">${c.sem}</strong></div>`,
+  ];
+  return `<div class="card">
+    <div class="card-h"><h3>Aderência do mês</h3><span class="sub">${MESES[mo - 1]} ${y}</span></div>
+    <div class="datenav" style="margin:0 0 8px">
+      <button class="iconbtn" data-action="mes-nav" data-n="-1" aria-label="Mês anterior">${ICON.left}</button>
+      <div class="lbl"><b>${nReg} dia${nReg === 1 ? '' : 's'} lançado${nReg === 1 ? '' : 's'}</b><small>toque num dia para abrir</small></div>
+      <button class="iconbtn" data-action="mes-nav" data-n="1" ${mesAtual ? 'disabled' : ''} aria-label="Próximo mês">${ICON.right}</button>
+    </div>
+    <div class="fq-grid">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x) => `<span class="fq-h">${x}</span>`).join('')}${cel.join('')}</div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--good)"></i>Na meta</span><span><i style="background:var(--warn)"></i>Perto</span><span><i style="background:var(--bad)"></i>Fora</span><span><i style="background:var(--surface-2)"></i>Sem lançamento</span></div>
+    <div class="hint">O número em cada dia é a porcentagem da meta de calorias. A cor leva em conta calorias e proteína, valendo a pior das duas.</div>
+  </div>
+  <div class="card"><div class="hero-stats resumo-sem">${linhas.join('')}</div></div>`;
+}
+
+// ---------- Balanço: déficit estimado pelo app × peso que realmente caiu ----------
+function balancoPeso(todos) {
+  if (todos.length < 3) return '';
+  // pesagens de ~1 semana de distância, só os últimos intervalos
+  const ints = [];
+  for (let i = 1; i < todos.length; i++) {
+    const a = todos[i - 1], b = todos[i];
+    const dias = Math.round((parse(b.data) - parse(a.data)) / 864e5);
+    if (dias < 5 || dias > 10) continue;
+    let def = 0, lanc = 0;
+    for (let k = 0; k < dias; k++) {
+      const d = addDias(a.data, k), t = totaisDia(d);
+      if (!t.n) continue;
+      const M = metasDia(d);
+      if (!M.auto) continue;
+      def += M.gasto - t.kcal; lanc++;
+    }
+    if (lanc < Math.min(dias, 5)) continue; // semana com poucos dias lançados não serve para comparar
+    const prev = def / lanc * dias / 7700; // kg previstos, extrapolando os dias não lançados
+    ints.push({ a: a.data, b: b.data, dias, lanc, defDia: def / lanc, prev, real: num(a.peso) - num(b.peso) });
+  }
+  const L = ints.slice(-6);
+  if (L.length < 2) return '';
+  const somaPrev = L.reduce((s, x) => s + x.prev, 0), somaReal = L.reduce((s, x) => s + x.real, 0), somaDias = L.reduce((s, x) => s + x.dias, 0);
+  const ajuste = (somaReal - somaPrev) * 7700 / somaDias; // kcal/dia que faltam (+) ou sobram (−) no gasto estimado
+  const mx = Math.max(0.5, ...L.map((x) => Math.max(x.prev, x.real, 0)));
+  const dm = (d) => { const x = parse(d); return `${pad(x.getDate())}/${pad(x.getMonth() + 1)}`; };
+  const linhas = L.map((x) => `<div class="bal-l">
+      <div class="bal-r"><b>${dm(x.a)} → ${dm(x.b)}</b><small>${fmt(x.defDia)} kcal/dia de déficit${x.lanc < x.dias ? ` · ${x.lanc} de ${x.dias} dias lançados` : ''}</small></div>
+      <div class="bal-b"><span><i style="width:${Math.max(0, x.prev) / mx * 100}%"></i><em>${fmt(x.prev, 2)}</em></span><span class="r"><i style="width:${Math.max(0, x.real) / mx * 100}%"></i><em>${fmt(x.real, 2)}</em></span></div>
+    </div>`).join('');
+  let veredito;
+  if (Math.abs(ajuste) < 150) veredito = `As duas contas batem: seu gasto estimado está bem calibrado.`;
+  else if (ajuste > 0) veredito = `O peso caiu mais do que o previsto: seu gasto real parece ~${fmt(ajuste)} kcal/dia maior que o estimado pelo app (ou há refeições sem lançar).`;
+  else veredito = `O peso caiu menos do que o previsto: seu gasto real parece ~${fmt(-ajuste)} kcal/dia menor que o estimado (ou há consumo sem lançar).`;
+  return `<div class="card">
+    <div class="card-h"><h3>Déficit × peso real</h3><span class="sub">últimas ${L.length} semanas</span></div>
+    <div class="hint" style="margin:-4px 0 10px">Em cada semana, a barra de cima é a perda prevista pelo déficit do app (7.700 kcal ≈ 1 kg) e a de baixo é o que a balança mostrou, em kg.</div>
+    ${linhas}
+    <div class="hero-stats resumo-sem" style="margin-top:10px">
+      <div><span>⚖️ Total no período<small>previsto ${fmt(somaPrev, 1)} kg · real ${fmt(somaReal, 1)} kg</small></span><strong class="num ${somaReal >= somaPrev ? 's-good' : 's-warn'}">${somaReal - somaPrev >= 0 ? '+' : '−'}${fmt(Math.abs(somaReal - somaPrev), 1)} kg</strong></div>
+    </div>
+    <div class="hint">${veredito} A balança oscila com água e sal de uma semana para outra; o total do período é mais confiável que cada semana isolada.</div>
   </div>`;
 }
 
@@ -1593,6 +1704,7 @@ function telaPeso() {
   ${sub}
   ${jornadaPeso(todos, { atual, inicial, meta, alt, imc, imcMeta })}
 
+  ${balancoPeso(todos)}
 
   <div class="card chart">
     <div class="card-h"><h3>Evolução</h3>
@@ -3117,6 +3229,7 @@ document.addEventListener('click', (e) => {
     case 'semana': ui.semanaRef = addDias(ui.semanaRef, Number(b.dataset.n)); render(); break;
     case 'freq-mes': { const t = hoje(), [y, m] = (ui.freqMes || t.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(b.dataset.n), 1); const novo = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; ui.freqMes = novo > t.slice(0, 7) ? t.slice(0, 7) : novo; render(); break; }
     case 'semana-atual': ui.semanaRef = hoje(); render(); break;
+    case 'mes-nav': { const t = hoje(), [y, m] = (ui.mesAd || t.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + Number(b.dataset.n), 1); const novo = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; ui.mesAd = novo > t.slice(0, 7) ? t.slice(0, 7) : novo; render(); break; }
     case 'abrir-dia': ui.dia = b.dataset.d; ui.view = 'hoje'; render(); window.scrollTo(0, 0); break;
     case 'peso-range': ui.pesoRange = b.dataset.v; render(); break;
     case 'graf-sem': ui.grafSem = b.dataset.v; render(); break;
